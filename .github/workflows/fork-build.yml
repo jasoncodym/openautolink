@@ -86,6 +86,16 @@ jobs:
           mkdir -p secrets
           echo "${{ secrets.UPLOAD_KEYSTORE_BASE64 }}" | base64 -d > secrets/upload-key.jks
 
+      - name: Get version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Fork builds: name follows the latest upstream release, code always increases per run.
+          BASE=$(gh release view -R mossyhub/openautolink --json tagName --jq .tagName | sed 's/^v//')
+          echo "version=${BASE}-fork.${{ github.run_number }}" >> $GITHUB_OUTPUT
+          echo "code=$((1000 + ${{ github.run_number }}))" >> $GITHUB_OUTPUT
+
       - name: Build signed AAB
         env:
           UPLOAD_KEY_ALIAS: upload
@@ -95,13 +105,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:bundleRelease \
             -PappId="${{ secrets.APP_ID }}" \
+            -PoalVersionCode="${{ steps.version.outputs.code }}" \
+            -PoalVersionName="${{ steps.version.outputs.version }}" \
             --no-daemon
-
-      - name: Get version
-        id: version
-        run: |
-          VERSION=$(grep 'versionName' secrets/version.properties | cut -d= -f2)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Create release
         env:
