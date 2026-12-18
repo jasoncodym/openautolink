@@ -677,6 +677,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
+        // Fork addition: hidden factory screens (off-road, surround-view recorder, ...)
+        SystemScreenExplorerSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ADB / Debug Port Scan
         SectionHeader("ADB Port Scan (localhost)")
         Row(

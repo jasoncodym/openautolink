@@ -8,6 +8,8 @@
     <uses-permission android:name="${applicationId}.permission.OBSERVE_CLUSTER_PAGE" />
 
     <queries>
+        <!-- Fork: System Screen Explorer needs to see factory apps; any app with a MAIN activity. -->
+        <intent><action android:name="android.intent.action.MAIN" /></intent>
         <intent><action android:name="android.car.intent.action.MEDIA_TEMPLATE" /></intent>
         <package android:name="com.android.car.settings" />
         <package android:name="com.gm.hmi.connection" />
