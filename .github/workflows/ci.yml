@@ -87,7 +87,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for ABI in arm64-v8a x86_64; do
-            gh release download native-deps --repo mossyhub/openautolink -p "native-deps-${ABI}.tar.gz" -O "$RUNNER_TEMP/native-deps-${ABI}.tar.gz"
+            gh release download native-deps --repo "$GITHUB_REPOSITORY" -p "native-deps-${ABI}.tar.gz" -O "$RUNNER_TEMP/native-deps-${ABI}.tar.gz"
             tar xzf "$RUNNER_TEMP/native-deps-${ABI}.tar.gz" -C app/src/main/cpp/
             test -f app/src/main/cpp/third_party/boost/include/boost/asio.hpp
             test -f "app/src/main/cpp/third_party/openssl/${ABI}/lib/libssl.a"
