@@ -139,6 +139,7 @@ object VehicleDataProbe {
 
         val motion = surveySensors(context, motionSampleMs, sb)
         surveyLocation(context, sb)
+        surveyCameras(context, sb)
         val car = surveyCarProperties(context, sb)
 
         val verdict = buildString {
@@ -220,6 +221,27 @@ object VehicleDataProbe {
         sb.append(String.format(Locale.US, "raw pitch=%.1f°  roll=%.1f°  (from %s, before mounting zero)\n",
             pitch, roll, sensorTypeName(source.first)))
         return "YES via ${sensorTypeName(source.first)}"
+    }
+
+    /** The car's camera HAL manifest disables the standard provider; this confirms what apps actually see. */
+    private fun surveyCameras(context: Context, sb: StringBuilder) {
+        sb.append("\n== Cameras (standard API) ==\n")
+        val cm = context.getSystemService(Context.CAMERA_SERVICE) as? android.hardware.camera2.CameraManager
+        if (cm == null) {
+            sb.append("CameraManager unavailable\n")
+            return
+        }
+        val ids = runCatching { cm.cameraIdList.toList() }
+        ids.onFailure { sb.append("cameraIdList failed: ").append(it.javaClass.simpleName).append('\n') }
+        ids.onSuccess { list ->
+            sb.append("cameras visible to this app: ").append(list.size).append('\n')
+            for (id in list) {
+                val facing = runCatching {
+                    cm.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.LENS_FACING)
+                }.getOrNull()
+                sb.append("  id=").append(id).append(" facing=").append(facing ?: "?").append('\n')
+            }
+        }
     }
 
     @SuppressLint("MissingPermission") // checked explicitly below

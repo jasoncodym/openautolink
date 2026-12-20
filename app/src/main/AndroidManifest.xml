@@ -34,6 +34,11 @@
         <package android:name="com.gm.hvac" />
         <package android:name="com.gm.passengercontrols" />
         <package android:name="com.gm.hmi.apa" />
+        <!-- Fork: apps found in the full image sweep (Super Cruise visualizer, Cosworth PDR, cameras, SXM) -->
+        <package android:name="com.gm.ultifi.scvisualizer" />
+        <package android:name="com.cosworth.alivedrive.auto.gm.droid" />
+        <package android:name="com.gm.hmi.camera" />
+        <package android:name="com.gm.hmi.sxm" />
         <!-- Fork: the factory developer-options app hosts the Apps settings screen. -->
         <package android:name="com.android.car.developeroptions" />
         <intent><action android:name="android.car.intent.action.MEDIA_TEMPLATE" /></intent>
@@ -73,6 +78,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -219,6 +225,35 @@
         </activity-alias>
 
         <!-- Owner-started transparent grid; normal bounded app window, no navigation host. -->
+        <!-- Fork: OAL Hub (fullscreen home: Android Auto, Track, Surround capture, apps). -->
+        <activity
+            android:name=".hub.HubActivity"
+            android:exported="true"
+            android:label="OAL Hub"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:launchMode="singleTask"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection|navigation|touchscreen"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="distractionOptimized" android:value="true" />
+        </activity>
+
+        <!-- Fork: screen capture while GM's camera view is showing (user consents via the system prompt). -->
+        <service
+            android:name=".surround.SurroundCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
         <activity android:name=".ui.settings.LiveGridWindowActivity" android:exported="false"
             android:launchMode="standard" android:excludeFromRecents="true" android:resizeableActivity="true"
             android:taskAffinity="${applicationId}.grid" android:theme="@style/Theme.OpenAutoLink.LiveGrid">
