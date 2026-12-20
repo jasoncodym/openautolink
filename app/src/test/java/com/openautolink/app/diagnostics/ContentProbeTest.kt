@@ -58,4 +58,11 @@ class ContentProbeTest {
         val out = ContentProbe.queryAll(app)
         ContentProbe.PRESETS.forEach { assertTrue(it.uri, out.contains(it.uri)) }
     }
+
+    @Test fun includesAapUpdaterTables() {
+        val uris = ContentProbe.PRESETS.map { it.uri }
+        listOf("APPSTATETABLE", "APP_DETAILS", "BUNDLE_DETAILS", "SYSTEM_DETAILS").forEach { table ->
+            assertTrue(table, uris.any { it == "content://com.gm.aapupdater.contentprovider/$table" })
+        }
+    }
 }
