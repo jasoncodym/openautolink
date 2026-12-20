@@ -129,6 +129,27 @@ class SystemDumpServerTest {
         assertEquals("x", q["t"])
     }
 
+    @Test fun pushStreamsZipToReceiver() {
+        val receiver = java.net.ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+        val names = mutableListOf<String>()
+        val reader = Thread {
+            receiver.accept().use { s ->
+                ZipInputStream(s.getInputStream()).use { z -> while (true) { names += (z.nextEntry ?: break).name } }
+            }
+        }.apply { start() }
+        var last: SystemDumpServer.PushProgress? = null
+        server.pushTo("127.0.0.1", receiver.localPort) { last = it }
+        reader.join(30_000)
+        receiver.close()
+        assertTrue(last!!.done)
+        assertTrue(names.any { it.endsWith("etc/init/gm.rc") })
+        assertTrue(names.any { it.endsWith("build.prop") })
+        assertTrue("_meta/inventory.tsv" in names)
+        assertTrue("_meta/apks.json" in names)
+        assertTrue("_meta/cmd-id.txt" in names)
+        assertFalse(names.any { it.contains("creds") })
+    }
+
     @Test fun stopClosesServer() {
         server.stop()
         assertFalse(server.isRunning)

@@ -195,14 +195,75 @@ class SystemDumpServer(
 
     private fun serveCommand(name: String?, out: OutputStream) {
         val argv = COMMANDS[name] ?: return respondText(out, 404, "Unknown command. Allowed: ${COMMANDS.keys.joinToString()}\n")
-        respond(out, 200, "text/plain; charset=utf-8") { body ->
-            val proc = runCatching { ProcessBuilder(argv).redirectErrorStream(true).start() }.getOrElse {
-                body.write("could not run: ${it.message}\n".toByteArray()); return@respond
-            }
-            proc.outputStream.close()
-            proc.inputStream.use { it.copyTo(body) }
-            if (!proc.waitFor(20, TimeUnit.SECONDS)) proc.destroyForcibly()
+        respond(out, 200, "text/plain; charset=utf-8") { body -> runCommand(argv, body) }
+    }
+
+    private fun runCommand(argv: List<String>, body: OutputStream) {
+        val proc = runCatching { ProcessBuilder(argv).redirectErrorStream(true).start() }.getOrElse {
+            body.write("could not run: ${it.message}\n".toByteArray()); return
         }
+        proc.outputStream.close()
+        proc.inputStream.use { it.copyTo(body) }
+        if (!proc.waitFor(20, TimeUnit.SECONDS)) proc.destroyForcibly()
+    }
+
+    // ── push mode: the car connects out and streams one zip ──
+
+    data class PushProgress(val files: Int, val bytes: Long, val current: String, val done: Boolean, val error: String? = null)
+
+    /**
+     * Connects out to [host]:[port] and streams a zip of everything the HTTP endpoints offer.
+     * For head units whose firewall drops incoming connections. Outgoing only; the
+     * receiver is the owner's own machine (for example `nc -l -p PORT > dump.zip`).
+     */
+    fun pushTo(host: String, port: Int, onProgress: (PushProgress) -> Unit) {
+        var files = 0
+        var bytes = 0L
+        var lastReport = 0L
+        fun report(current: String, force: Boolean = false) {
+            val now = System.currentTimeMillis()
+            if (force || now - lastReport > 500) { lastReport = now; onProgress(PushProgress(files, bytes, current, false)) }
+        }
+        Socket().use { sock ->
+            sock.connect(java.net.InetSocketAddress(host, port), 10_000)
+            sock.soTimeout = 60_000
+            val counting = object : java.io.FilterOutputStream(BufferedOutputStream(sock.getOutputStream(), 256 * 1024)) {
+                override fun write(b: Int) { out.write(b); bytes++ }
+                override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len); bytes += len }
+            }
+            val zip = ZipOutputStream(counting)
+            fun entry(name: String, body: (OutputStream) -> Unit) {
+                report(name, force = true)
+                zip.putNextEntry(ZipEntry(name))
+                val guard = object : java.io.FilterOutputStream(zip) {
+                    override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len) }
+                    override fun close() { flush() }
+                }
+                body(guard)
+                guard.flush()
+                zip.closeEntry()
+                files++
+            }
+            COMMANDS.forEach { (name, argv) -> entry("_meta/cmd-$name.txt") { runCommand(argv, it) } }
+            entry("_meta/inventory.tsv") { writeInventory(it) }
+            entry("_meta/apks.json") { writeApkSummary(it) }
+            val unreadable = StringBuilder()
+            fun addFile(f: File) {
+                val input = runCatching { FileInputStream(f) }.getOrNull()
+                if (input == null) { unreadable.append(f.path).append('\n'); return }
+                input.use { s -> entry(f.path.removePrefix("/")) { s.copyTo(it, 64 * 1024) } }
+                report(f.path)
+            }
+            extraFiles.forEach { p -> File(p).takeIf { it.isFile }?.let { addFile(it) } }
+            for (root in roots) walk(File(root), 0) { f, st ->
+                if (st != null && OsConstants.S_ISREG(st.st_mode) && PUSH_EXTENSIONS.any { f.name.endsWith(it) }) addFile(f)
+            }
+            entry("_meta/unreadable.txt") { it.write(unreadable.toString().toByteArray()) }
+            zip.finish()
+            zip.flush()
+        }
+        onProgress(PushProgress(files, bytes, "", true))
+        OalLog.i(TAG, "System dump pushed: $files files, $bytes bytes to $host:$port")
     }
 
     // ── inventory ──
@@ -347,6 +408,9 @@ class SystemDumpServer(
             "uname" to listOf("uname", "-a"),
         )
 
+        /** File types copied by push mode: apps, framework code, scripts and config. */
+        val PUSH_EXTENSIONS = listOf(".apk", ".jar", ".sh", ".rc", ".prop", ".cil", ".conf", ".json", ".xml", ".cfg", ".ini", ".txt")
+
         fun newToken(length: Int = 10): String {
             val rnd = SecureRandom()
             return (1..length).map { TOKEN_ALPHABET[rnd.nextInt(TOKEN_ALPHABET.length)] }.joinToString("")
@@ -379,4 +443,6 @@ class SystemDumpServer(
 /** Process-wide holder so the server survives screen changes. */
 object SystemDumpHolder {
     @Volatile var current: SystemDumpServer? = null
+    @Volatile var push: SystemDumpServer.PushProgress? = null
+    @Volatile var pushing = false
 }

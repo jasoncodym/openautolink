@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -120,5 +122,75 @@ internal fun SystemDumpSection() {
         Text("Requests served: ${server.requestCount}", fontSize = 12.sp, color = Color(0xFF808080), modifier = Modifier.padding(4.dp))
     } else if (server?.stoppedReason != null) {
         Text("Server ${server.stoppedReason}.", fontSize = 12.sp, color = Color(0xFF808080), modifier = Modifier.padding(4.dp))
+    }
+
+    // Push mode: for head units whose firewall drops incoming connections.
+    var host by rememberSaveable { mutableStateOf("") }
+    var port by rememberSaveable { mutableStateOf("9000") }
+    Text(
+        "Send to phone: if the computer can't connect in, the car can send everything out instead. " +
+            "Start a receiver on the phone first, then enter the phone's Wi-Fi address and port.",
+        color = Color(0xFF808080),
+        fontSize = 11.sp,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = host,
+            onValueChange = { if (it.length <= 64) host = it.trim() },
+            label = { Text("Phone address") },
+            singleLine = true,
+            modifier = Modifier.width(260.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        OutlinedTextField(
+            value = port,
+            onValueChange = { v -> if (v.length <= 5 && v.all { it.isDigit() }) port = v },
+            label = { Text("Port") },
+            singleLine = true,
+            modifier = Modifier.width(120.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        FilledTonalButton(
+            onClick = {
+                val p = port.toIntOrNull() ?: 0
+                if (p !in 1..65535) {
+                    error = "Port must be 1–65535"
+                } else {
+                SystemDumpHolder.pushing = true
+                SystemDumpHolder.push = SystemDumpServer.PushProgress(0, 0, "connecting…", false)
+                scope.launch(Dispatchers.IO) {
+                    runCatching {
+                        SystemDumpServer(context).pushTo(host, p) { SystemDumpHolder.push = it }
+                    }.onFailure { e ->
+                        val last = SystemDumpHolder.push
+                        SystemDumpHolder.push = SystemDumpServer.PushProgress(
+                            last?.files ?: 0, last?.bytes ?: 0, last?.current.orEmpty(), true, e.message ?: e.toString(),
+                        )
+                    }
+                    SystemDumpHolder.pushing = false
+                }
+                }
+            },
+            enabled = !SystemDumpHolder.pushing && host.isNotBlank() && port.isNotBlank(),
+        ) { Text("Send to phone", fontSize = 12.sp) }
+    }
+    SystemDumpHolder.push?.let { pr ->
+        val mb = pr.bytes / (1024 * 1024)
+        val status = when {
+            pr.error != null -> "Stopped with an error after ${pr.files} files ($mb MB): ${pr.error}"
+            pr.done -> "Done: ${pr.files} files, $mb MB sent."
+            else -> "Sending… ${pr.files} files, $mb MB\n${pr.current}"
+        }
+        Text(
+            status,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 14.sp,
+            color = if (pr.error != null) Color(0xFFE57373) else Color.Unspecified,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+        )
     }
 }
