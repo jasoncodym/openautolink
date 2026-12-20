@@ -53,7 +53,30 @@ object KernelRecon {
     data class Report(
         val verdict: String,
         val text: String,
+        /** Raw bytes of the live SELinux policy, if the sandbox could read it. Null otherwise. */
+        val policyBytes: ByteArray? = null,
     )
+
+    /** Candidate locations for the loaded SELinux policy, most authoritative first. */
+    private val POLICY_PATHS = listOf(
+        "/sys/fs/selinux/policy",
+        "/vendor/etc/selinux/precompiled_sepolicy",
+        "/odm/etc/selinux/precompiled_sepolicy",
+    )
+
+    /** Read-only: the loaded policy decides whether adbd may reach an app-owned socket. */
+    private fun readPolicy(sb: StringBuilder): ByteArray? {
+        for (p in POLICY_PATHS) {
+            val f = File(p)
+            val bytes = runCatching { if (f.canRead()) f.readBytes() else null }.getOrNull()
+            if (bytes != null && bytes.isNotEmpty()) {
+                sb.append("SELinux policy: ").append(p).append(" readable, ").append(bytes.size).append(" bytes\n")
+                return bytes
+            }
+            sb.append("SELinux policy: ").append(p).append(" unreadable\n")
+        }
+        return null
+    }
 
     fun run(): Report {
         val sb = StringBuilder()
@@ -94,6 +117,7 @@ object KernelRecon {
         val kallsyms = readText("/proc/kallsyms")?.lineSequence()?.firstOrNull()
         val kallsymsLeaks = kallsyms != null && !kallsyms.startsWith("0000000000000000")
         sb.append("kallsyms first line: ").append(kallsyms?.take(60) ?: "unreadable").append('\n')
+        val policyBytes = readPolicy(sb)
         sb.append('\n')
 
         // Verdict
@@ -108,7 +132,7 @@ object KernelRecon {
             else -> "REVIEW: see the config and sandbox values above."
         }
         sb.append("VERDICT: ").append(verdict).append('\n')
-        return Report(verdict, sb.toString())
+        return Report(verdict, sb.toString(), policyBytes)
     }
 
     private fun readConfig(): Map<String, String>? = runCatching {

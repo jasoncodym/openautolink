@@ -69,16 +69,18 @@ internal fun KernelReconSection() {
                 if (host.isBlank() || port !in 1..65535) {
                     sendStatus = "Enter the phone address and port in System Dump above first."
                 } else {
+                    val policy = report?.policyBytes
                     scope.launch {
                         sendStatus = "Sending…"
                         sendStatus = withContext(Dispatchers.IO) {
                             runCatching {
-                                SystemDumpServer(context).pushTo(
-                                    host, port,
-                                    extras = mapOf("kernel-recon.txt" to text.toByteArray()),
-                                    extrasOnly = true,
-                                ) { }
-                                "Sent kernel-recon.txt to $host:$port."
+                                val extras = buildMap {
+                                    put("kernel-recon.txt", text.toByteArray())
+                                    if (policy != null) put("selinux-policy.bin", policy)
+                                }
+                                SystemDumpServer(context).pushTo(host, port, extras = extras, extrasOnly = true) { }
+                                val extra = if (policy != null) " + selinux-policy.bin (${policy.size}B)" else ""
+                                "Sent kernel-recon.txt$extra to $host:$port."
                             }.getOrElse { "Send failed: ${it.message}" }
                         }
                     }
