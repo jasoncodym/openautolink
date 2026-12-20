@@ -71,6 +71,19 @@ object SideloadExperiment {
         val canInstall = runCatching { pm.canRequestPackageInstalls() }.getOrDefault(false)
         append("canRequestPackageInstalls = ").append(canInstall).append('\n')
 
+        // Is there a device-wide (not just GM's UI) restriction blocking unknown-source installs?
+        runCatching {
+            val um = context.getSystemService(Context.USER_SERVICE) as android.os.UserManager
+            val restrictions = um.userRestrictions
+            listOf(
+                "no_install_unknown_sources" to android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES,
+                "no_install_unknown_sources_globally" to android.os.UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY,
+                "no_install_apps" to android.os.UserManager.DISALLOW_INSTALL_APPS,
+            ).forEach { (label, key) ->
+                append(label).append(" restriction set on this profile = ").append(restrictions.getBoolean(key)).append('\n')
+            }
+        }.onFailure { append("could not read user restrictions: ${it.javaClass.simpleName}: ${it.message}\n") }
+
         // Is the "install unknown apps" consent screen present, or stubbed away?
         val unknownSrc = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
         val resolvesUnknown = unknownSrc.resolveActivity(pm) != null
