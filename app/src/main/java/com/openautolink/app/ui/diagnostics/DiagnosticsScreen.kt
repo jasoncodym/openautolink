@@ -681,6 +681,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
         AdbFlagSection()
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Fork addition: sensors and vehicle data an ordinary app can read (trail screen groundwork)
+        VehicleDataProbeSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // Fork addition: hidden factory screens (off-road, surround-view recorder, ...)
         SystemScreenExplorerSection()
         Spacer(modifier = Modifier.height(24.dp))
