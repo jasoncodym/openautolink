@@ -681,6 +681,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
         SystemScreenExplorerSection()
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Fork addition: read-only system file dump over the car's Wi-Fi
+        SystemDumpSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ADB / Debug Port Scan
         SectionHeader("ADB Port Scan (localhost)")
         Row(
