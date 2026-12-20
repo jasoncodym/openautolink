@@ -701,6 +701,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
         SideloadSection()
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Fork addition: talk to the unit's own adbd over loopback
+        LocalAdbSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ADB / Debug Port Scan
         SectionHeader("ADB Port Scan (localhost)")
         Row(
