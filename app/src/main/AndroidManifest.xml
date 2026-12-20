@@ -39,6 +39,13 @@
         <package android:name="com.cosworth.alivedrive.auto.gm.droid" />
         <package android:name="com.gm.hmi.camera" />
         <package android:name="com.gm.hmi.sxm" />
+        <!-- Fork: GM over-the-air (Ultifi) apps, so the dump can include them when present -->
+        <package android:name="com.gm.vmsplugin" />
+        <package android:name="com.gm.ultifi.surroundvisionrecorder" />
+        <package android:name="com.gm.ultifi.brbmode" />
+        <package android:name="com.gm.ultifi.lvmapp" />
+        <package android:name="com.gm.ultifi.gmwirelesscamera" />
+        <package android:name="com.gm.ultifi.tipsandtour" />
         <!-- Fork: the factory developer-options app hosts the Apps settings screen. -->
         <package android:name="com.android.car.developeroptions" />
         <intent><action android:name="android.car.intent.action.MEDIA_TEMPLATE" /></intent>

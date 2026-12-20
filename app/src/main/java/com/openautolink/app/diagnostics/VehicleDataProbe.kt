@@ -140,6 +140,7 @@ object VehicleDataProbe {
         val motion = surveySensors(context, motionSampleMs, sb)
         surveyLocation(context, sb)
         surveyCameras(context, sb)
+        surveyMapsAssistedDriving(context, sb)
         val car = surveyCarProperties(context, sb)
 
         val verdict = buildString {
@@ -224,6 +225,36 @@ object VehicleDataProbe {
     }
 
     /** The car's camera HAL manifest disables the standard provider; this confirms what apps actually see. */
+    /**
+     * Read-only: what GM's VMSPlugin currently tells Google Maps about hands-free driving
+     * (HD map dataset and state) plus the Maps display settings it controls.
+     */
+    private fun surveyMapsAssistedDriving(context: Context, sb: StringBuilder) {
+        sb.append("\n== Google Maps assisted-driving feed (read-only) ==\n")
+        val uris = listOf(
+            "content://google_maps_assisted_driving/profile",
+            "content://google_maps_assisted_driving/state",
+            "content://google_maps_settings/content",
+        )
+        for (u in uris) {
+            sb.append(u).append('\n')
+            val result = runCatching {
+                context.contentResolver.query(android.net.Uri.parse(u), null, null, null, null)?.use { c ->
+                    sb.append("  columns=").append(c.columnNames.joinToString()).append(" rows=").append(c.count).append('\n')
+                    while (c.moveToNext()) {
+                        sb.append("  ")
+                        for (i in 0 until c.columnCount) {
+                            val v = runCatching { c.getString(i) }.getOrNull()
+                            sb.append(c.getColumnName(i)).append('=').append(v).append("  ")
+                        }
+                        sb.append('\n')
+                    }
+                } ?: sb.append("  null cursor\n")
+            }
+            result.onFailure { sb.append("  failed: ").append(it.javaClass.simpleName).append(": ").append(it.message).append('\n') }
+        }
+    }
+
     private fun surveyCameras(context: Context, sb: StringBuilder) {
         sb.append("\n== Cameras (standard API) ==\n")
         val cm = context.getSystemService(Context.CAMERA_SERVICE) as? android.hardware.camera2.CameraManager

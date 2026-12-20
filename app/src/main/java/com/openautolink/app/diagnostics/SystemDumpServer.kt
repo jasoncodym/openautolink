@@ -36,6 +36,8 @@ import java.util.zip.ZipOutputStream
  *  - Read-only. GET only. No command input: [COMMANDS] is a fixed list.
  *  - Only paths under [roots] (system partitions) or in [extraFiles] are served, after
  *    resolving symlinks and "..", so the app's own data (/data, credentials) is never reachable.
+ *    The owner-initiated push additionally includes other apps' installed APK files (which
+ *    Android makes readable to every app) so over-the-air GM apps can be studied too.
  *  - Every request needs the random one-time token shown on the car screen.
  *  - Stops after [idleTimeoutMs] without requests, or when the owner switches it off.
  */
@@ -270,6 +272,20 @@ class SystemDumpServer(
             for (root in roots) walk(File(root), 0) { f, st ->
                 if (st != null && OsConstants.S_ISREG(st.st_mode) && PUSH_EXTENSIONS.any { f.name.endsWith(it) }) addFile(f)
             }
+            // Apps installed outside the system image (GM's over-the-air apps, updated GM apps).
+            val installed = installedPackages()
+            entry("_meta/installed-packages.tsv") { it.write(installedListing(installed).toByteArray()) }
+            for (pkg in installed) {
+                if (pkg.packageName.startsWith("com.google.") || pkg.packageName == context?.packageName) continue
+                for (apk in pkg.apkPaths) {
+                    if (canonicalRoots.any { apk.startsWith("$it/") }) continue // already dumped with the system image
+                    val file = File(apk)
+                    val input = runCatching { FileInputStream(file) }.getOrNull()
+                    if (input == null) { unreadable.append(apk).append('\n'); continue }
+                    input.use { st -> entry("data-app/${pkg.packageName}/${file.name}") { st.copyTo(it, 64 * 1024) } }
+                    report(apk)
+                }
+            }
             entry("_meta/unreadable.txt") { it.write(unreadable.toString().toByteArray()) }
             zip.finish()
             zip.flush()
@@ -316,6 +332,47 @@ class SystemDumpServer(
         }
         extras.forEach { visit(it, runCatching { Os.lstat(it.path) }.getOrNull()) }
         w.flush()
+    }
+
+    private class InstalledPackage(
+        val packageName: String,
+        val versionName: String?,
+        val installedForUser: Boolean,
+        val enabled: Boolean,
+        val system: Boolean,
+        val updatedSystem: Boolean,
+        val apkPaths: List<String>,
+    )
+
+    /** Packages visible to this app, including ones installed but not for the current user. */
+    @Suppress("DEPRECATION") // PackageInfoFlags needs API 33; OAL supports 32
+    private fun installedPackages(): List<InstalledPackage> {
+        val pm = context?.packageManager ?: return emptyList()
+        val flags = PackageManager.MATCH_UNINSTALLED_PACKAGES or PackageManager.MATCH_DISABLED_COMPONENTS
+        val infos = runCatching { pm.getInstalledPackages(flags) }.getOrDefault(emptyList())
+        return infos.mapNotNull { info ->
+            val ai = info.applicationInfo ?: return@mapNotNull null
+            val apks = listOfNotNull(ai.sourceDir) + (ai.splitSourceDirs?.toList() ?: emptyList())
+            InstalledPackage(
+                packageName = info.packageName,
+                versionName = info.versionName,
+                installedForUser = ai.flags and android.content.pm.ApplicationInfo.FLAG_INSTALLED != 0,
+                enabled = ai.enabled,
+                system = ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0,
+                updatedSystem = ai.flags and android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0,
+                apkPaths = apks,
+            )
+        }.sortedBy { it.packageName }
+    }
+
+    private fun installedListing(pkgs: List<InstalledPackage>): String = buildString {
+        append("package\tversion\tinstalled_for_user\tenabled\tsystem\tupdated_system\tapks\n")
+        for (p in pkgs) {
+            append(p.packageName).append('\t').append(p.versionName ?: "").append('\t')
+                .append(p.installedForUser).append('\t').append(p.enabled).append('\t')
+                .append(p.system).append('\t').append(p.updatedSystem).append('\t')
+                .append(p.apkPaths.joinToString(";")).append('\n')
+        }
     }
 
     private fun writeApkSummary(out: OutputStream) {
