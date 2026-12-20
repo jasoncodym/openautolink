@@ -345,7 +345,7 @@ class SystemDumpServer(
     )
 
     /** Packages visible to this app, including ones installed but not for the current user. */
-    @Suppress("DEPRECATION") // PackageInfoFlags needs API 33; OAL supports 32
+    @Suppress("DEPRECATION") // PackageInfoFlags needs API 33; OAL supports 31
     private fun installedPackages(): List<InstalledPackage> {
         val pm = context?.packageManager ?: return emptyList()
         val flags = PackageManager.MATCH_UNINSTALLED_PACKAGES or PackageManager.MATCH_DISABLED_COMPONENTS

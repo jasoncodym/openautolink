@@ -39,7 +39,7 @@ android {
 
     defaultConfig {
         applicationId = findProperty("appId") as? String ?: "com.openautolink.app"
-        minSdk = 32
+        minSdk = 31
         targetSdk = 36
         versionCode = (findProperty("oalVersionCode") as? String)?.toIntOrNull() ?: 1
         versionName = (findProperty("oalVersionName") as? String) ?: "0.1.0"
@@ -127,6 +127,9 @@ android {
         // CarAppActivity is from androidx.car.app and does extend Activity,
         // but lint can't resolve it through the library's class hierarchy.
         disable += "Instantiatable"
+        // Fork: minSdk is 31 (Android 12) so GM's older Android 12 head units can install the
+        // app. Fail the release build on any call that needs a newer API without a version check.
+        fatal += "NewApi"
     }
 }
 
