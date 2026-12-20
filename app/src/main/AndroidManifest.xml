@@ -34,6 +34,8 @@
         <package android:name="com.gm.hvac" />
         <package android:name="com.gm.passengercontrols" />
         <package android:name="com.gm.hmi.apa" />
+        <!-- Fork: the factory developer-options app hosts the Apps settings screen. -->
+        <package android:name="com.android.car.developeroptions" />
         <intent><action android:name="android.car.intent.action.MEDIA_TEMPLATE" /></intent>
         <package android:name="com.android.car.settings" />
         <package android:name="com.gm.hmi.connection" />

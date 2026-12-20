@@ -75,6 +75,22 @@ internal fun SideloadSection() {
         }
     }
 
+    Text(
+        "Step 1: open Apps settings, then Special app access \u2192 Install unknown apps \u2192 this app \u2192 Allow. " +
+            "If nothing opens, try the alternate button. Step 2: Check route, then Install.",
+        fontSize = 12.sp,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
+        FilledTonalButton(onClick = { status = SideloadExperiment.openAppsSettings(context, plain = true) }) {
+            Text("Open Apps settings", fontSize = 12.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = { status = SideloadExperiment.openAppsSettings(context, plain = false) }) {
+            Text("Alternate", fontSize = 12.sp)
+        }
+    }
+
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
         FilledTonalButton(onClick = {
             scope.launch { capability = withContext(Dispatchers.IO) { SideloadExperiment.capability(context) } }

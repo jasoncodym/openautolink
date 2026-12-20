@@ -40,6 +40,28 @@ object SideloadExperiment {
 
     @Volatile private var listener: ((String) -> Unit)? = null
     fun setListener(l: ((String) -> Unit)?) { listener = l }
+
+    /** The factory developer-options app carries the full Apps settings screen, left exported. */
+    const val APPS_SETTINGS_PACKAGE = "com.android.car.developeroptions"
+    const val APPS_SETTINGS_ACTIVITY = "com.android.settings.Settings\$AppDashboardActivity"
+
+    /**
+     * Builds the intent for the unit's own Apps settings screen, from which the owner can reach
+     * Special app access > Install unknown apps. With [plain] the intent carries no action, which
+     * keeps the settings app from treating it as a deep link and redirecting it.
+     */
+    fun appsSettingsIntent(plain: Boolean): Intent =
+        (if (plain) Intent() else Intent(Intent.ACTION_MAIN))
+            .setClassName(APPS_SETTINGS_PACKAGE, APPS_SETTINGS_ACTIVITY)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Opens the Apps settings screen; the owner flips the switch there by hand. */
+    fun openAppsSettings(context: Context, plain: Boolean): String = try {
+        context.startActivity(appsSettingsIntent(plain))
+        "\u2713 Opened Apps settings. Go to Special app access \u2192 Install unknown apps \u2192 this app \u2192 Allow."
+    } catch (e: Exception) {
+        "\u2717 Could not open Apps settings: ${e.javaClass.simpleName}: ${e.message}"
+    }
     private fun emit(s: String) { listener?.invoke(s) }
 
     /** Up-front read-only check of whether this install route is even possible on this unit. */

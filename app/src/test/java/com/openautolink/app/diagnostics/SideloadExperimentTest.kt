@@ -44,6 +44,15 @@ class SideloadExperimentTest {
         assertTrue(msg ?: "", (msg ?: "").startsWith("\u2717"))
     }
 
+    @Test fun appsSettingsIntentTargetsFactoryAppsScreen() {
+        val plain = SideloadExperiment.appsSettingsIntent(plain = true)
+        assertEquals(null, plain.action)
+        assertEquals("com.android.car.developeroptions", plain.component?.packageName)
+        assertEquals("com.android.settings.Settings\$AppDashboardActivity", plain.component?.className)
+        assertTrue(plain.flags and android.content.Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertEquals(android.content.Intent.ACTION_MAIN, SideloadExperiment.appsSettingsIntent(plain = false).action)
+    }
+
     @Test fun statusActionConstantStable() {
         assertEquals("com.openautolink.app.SIDELOAD_STATUS", SideloadExperiment.STATUS_ACTION)
     }
