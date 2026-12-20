@@ -125,8 +125,8 @@ internal fun SystemDumpSection() {
     }
 
     // Push mode: for head units whose firewall drops incoming connections.
-    var host by rememberSaveable { mutableStateOf("") }
-    var port by rememberSaveable { mutableStateOf("9000") }
+    var host by rememberSaveable { mutableStateOf(SystemDumpHolder.lastHost) }
+    var port by rememberSaveable { mutableStateOf(SystemDumpHolder.lastPort) }
     Text(
         "Send to phone: if the computer can't connect in, the car can send everything out instead. " +
             "Start a receiver on the phone first, then enter the phone's Wi-Fi address and port.",
@@ -140,7 +140,7 @@ internal fun SystemDumpSection() {
     ) {
         OutlinedTextField(
             value = host,
-            onValueChange = { if (it.length <= 64) host = it.trim() },
+            onValueChange = { if (it.length <= 64) { host = it.trim(); SystemDumpHolder.lastHost = host } },
             label = { Text("Phone address") },
             singleLine = true,
             modifier = Modifier.width(260.dp),
@@ -148,7 +148,7 @@ internal fun SystemDumpSection() {
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
             value = port,
-            onValueChange = { v -> if (v.length <= 5 && v.all { it.isDigit() }) port = v },
+            onValueChange = { v -> if (v.length <= 5 && v.all { it.isDigit() }) { port = v; SystemDumpHolder.lastPort = v } },
             label = { Text("Port") },
             singleLine = true,
             modifier = Modifier.width(120.dp),

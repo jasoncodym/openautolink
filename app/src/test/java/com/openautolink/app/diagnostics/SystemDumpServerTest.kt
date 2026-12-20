@@ -150,6 +150,20 @@ class SystemDumpServerTest {
         assertFalse(names.any { it.contains("creds") })
     }
 
+    @Test fun pushExtrasOnlySendsJustTheExtras() {
+        val receiver = java.net.ServerSocket(0, 1, InetAddress.getLoopbackAddress())
+        val names = mutableListOf<String>()
+        val reader = Thread {
+            receiver.accept().use { s ->
+                ZipInputStream(s.getInputStream()).use { z -> while (true) { names += (z.nextEntry ?: break).name } }
+            }
+        }.apply { start() }
+        server.pushTo("127.0.0.1", receiver.localPort, mapOf("content-probe.txt" to "hi".toByteArray()), extrasOnly = true) { }
+        reader.join(30_000)
+        receiver.close()
+        assertEquals(listOf("_extra/content-probe.txt"), names)
+    }
+
     @Test fun stopClosesServer() {
         server.stop()
         assertFalse(server.isRunning)

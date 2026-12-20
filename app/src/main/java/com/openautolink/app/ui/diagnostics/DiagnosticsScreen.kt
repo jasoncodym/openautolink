@@ -685,6 +685,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
         SystemDumpSection()
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Fork addition: read-only viewer for factory data providers
+        ContentProbeSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ADB / Debug Port Scan
         SectionHeader("ADB Port Scan (localhost)")
         Row(

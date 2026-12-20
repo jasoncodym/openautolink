@@ -10,6 +10,19 @@
     <queries>
         <!-- Fork: System Screen Explorer needs to see factory apps; any app with a MAIN activity. -->
         <intent><action android:name="android.intent.action.MAIN" /></intent>
+        <!-- Fork: Data Viewer reads these factory providers (read-only). -->
+        <package android:name="com.gm.ddb_contentprovider" />
+        <package android:name="com.gm.thememanager" />
+        <package android:name="com.gm.favoritesprovider" />
+        <package android:name="com.gm.gmaudio.server" />
+        <package android:name="com.gm.analytics" />
+        <package android:name="com.gm.hmianalytics" />
+        <package android:name="com.gm.aapclient" />
+        <package android:name="com.gm.aapupdater" />
+        <package android:name="com.gm.performance" />
+        <package android:name="com.gm.vehicleinfo" />
+        <package android:name="com.gm.gas.vem" />
+        <package android:name="com.gm.vmsplugin" />
         <intent><action android:name="android.car.intent.action.MEDIA_TEMPLATE" /></intent>
         <package android:name="com.android.car.settings" />
         <package android:name="com.gm.hmi.connection" />

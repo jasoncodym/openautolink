@@ -216,7 +216,13 @@ class SystemDumpServer(
      * For head units whose firewall drops incoming connections. Outgoing only; the
      * receiver is the owner's own machine (for example `nc -l -p PORT > dump.zip`).
      */
-    fun pushTo(host: String, port: Int, onProgress: (PushProgress) -> Unit) {
+    fun pushTo(
+        host: String,
+        port: Int,
+        extras: Map<String, ByteArray> = emptyMap(),
+        extrasOnly: Boolean = false,
+        onProgress: (PushProgress) -> Unit,
+    ) {
         var files = 0
         var bytes = 0L
         var lastReport = 0L
@@ -243,6 +249,12 @@ class SystemDumpServer(
                 guard.flush()
                 zip.closeEntry()
                 files++
+            }
+            extras.forEach { (name, bytes) -> entry("_extra/$name") { it.write(bytes) } }
+            if (extrasOnly) {
+                zip.finish()
+                zip.flush()
+                return@use
             }
             COMMANDS.forEach { (name, argv) -> entry("_meta/cmd-$name.txt") { runCommand(argv, it) } }
             entry("_meta/inventory.tsv") { writeInventory(it) }
@@ -445,4 +457,6 @@ object SystemDumpHolder {
     @Volatile var current: SystemDumpServer? = null
     @Volatile var push: SystemDumpServer.PushProgress? = null
     @Volatile var pushing = false
+    @Volatile var lastHost = ""
+    @Volatile var lastPort = "9000"
 }
