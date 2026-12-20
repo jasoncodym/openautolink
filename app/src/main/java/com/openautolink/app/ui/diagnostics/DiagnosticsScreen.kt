@@ -697,6 +697,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
         KernelReconSection()
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Fork addition: factory-APK sideload experiment for hidden GM packages
+        SideloadSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ADB / Debug Port Scan
         SectionHeader("ADB Port Scan (localhost)")
         Row(

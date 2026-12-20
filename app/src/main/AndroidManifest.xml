@@ -7,6 +7,9 @@
     <!-- Both own processes use this existing own signature gate for the primitive relay. -->
     <uses-permission android:name="${applicationId}.permission.OBSERVE_CLUSTER_PAGE" />
 
+    <!-- Fork: owner experiment to install GM's own factory APKs into this profile. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <queries>
         <!-- Fork: System Screen Explorer needs to see factory apps; any app with a MAIN activity. -->
         <intent><action android:name="android.intent.action.MAIN" /></intent>
@@ -23,6 +26,14 @@
         <package android:name="com.gm.vehicleinfo" />
         <package android:name="com.gm.gas.vem" />
         <package android:name="com.gm.vmsplugin" />
+        <!-- Fork: sideload experiment checks install state of these hidden GM packages. -->
+        <package android:name="com.gm.offroad" />
+        <package android:name="com.gm.gmthemes" />
+        <package android:name="com.gm.hmi.trailer" />
+        <package android:name="com.gm.ambientlighting" />
+        <package android:name="com.gm.hvac" />
+        <package android:name="com.gm.passengercontrols" />
+        <package android:name="com.gm.hmi.apa" />
         <intent><action android:name="android.car.intent.action.MEDIA_TEMPLATE" /></intent>
         <package android:name="com.android.car.settings" />
         <package android:name="com.gm.hmi.connection" />
@@ -364,6 +375,11 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- Fork: receives PackageInstaller results for the sideload experiment. Not exported. -->
+        <receiver
+            android:name=".diagnostics.SideloadExperiment$SideloadStatusReceiver"
+            android:exported="false" />
 
     </application>
 </manifest>
