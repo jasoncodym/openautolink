@@ -141,6 +141,7 @@ object VehicleDataProbe {
         surveyLocation(context, sb)
         surveyCameras(context, sb)
         surveyMapsAssistedDriving(context, sb)
+        sb.append(runCatching { SuperCruiseMapInfo.report(context) }.getOrElse { "\n== Super Cruise HD map ==\nfailed: " + it + "\n" })
         val car = surveyCarProperties(context, sb)
 
         val verdict = buildString {
