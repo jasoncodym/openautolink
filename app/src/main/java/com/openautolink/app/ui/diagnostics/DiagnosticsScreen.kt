@@ -693,6 +693,10 @@ private fun DebugTab(debug: DebugProbeState, viewModel: DiagnosticsViewModel) {
         ContentProbeSection()
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Fork addition: read-only kernel feasibility recon
+        KernelReconSection()
+        Spacer(modifier = Modifier.height(24.dp))
+
         // ADB / Debug Port Scan
         SectionHeader("ADB Port Scan (localhost)")
         Row(
