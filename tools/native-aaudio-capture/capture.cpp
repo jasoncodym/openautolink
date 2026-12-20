@@ -4,6 +4,14 @@
 #include <array>
 #include <cmath>
 
+// Fork: the app supports Android 12 (API 31); channel-mask calls need API 32. Off Android
+// (host tests with a fake libaaudio) the calls are always available.
+#if defined(__ANDROID__)
+#define OAL_AAUDIO_API_32 __builtin_available(android 32, *)
+#else
+#define OAL_AAUDIO_API_32 true
+#endif
+
 namespace capture_spike {
 Runner::~Runner() {
     cancel();
@@ -44,7 +52,10 @@ void Runner::run() {
         AAudioStreamBuilder_setDirection(builder,AAUDIO_DIRECTION_INPUT);
         AAudioStreamBuilder_setSampleRate(builder,48000);
         AAudioStreamBuilder_setChannelCount(builder,2);
-        AAudioStreamBuilder_setChannelMask(builder,AAUDIO_CHANNEL_STEREO);
+        // Channel masks arrived in API 32; on Android 12 the 2-channel request alone means stereo.
+        if (OAL_AAUDIO_API_32) {
+            AAudioStreamBuilder_setChannelMask(builder,AAUDIO_CHANNEL_STEREO);
+        }
         AAudioStreamBuilder_setFormat(builder,AAUDIO_FORMAT_PCM_I16);
         AAudioStreamBuilder_setInputPreset(builder,AAUDIO_INPUT_PRESET_VOICE_RECOGNITION);
         AAudioStreamBuilder_setSharingMode(builder,AAUDIO_SHARING_MODE_SHARED);
@@ -59,7 +70,11 @@ void Runner::run() {
         s.actualRate=AAudioStream_getSampleRate(stream);
         s.actualChannels=AAudioStream_getChannelCount(stream);
         s.actualFormat=AAudioStream_getFormat(stream);
-        s.actualMask=AAudioStream_getChannelMask(stream);
+        bool maskKnown=false;
+        if (OAL_AAUDIO_API_32) {
+            s.actualMask=AAudioStream_getChannelMask(stream);
+            maskKnown=true;
+        }
         s.actualPreset=AAudioStream_getInputPreset(stream);
         s.actualSharing=AAudioStream_getSharingMode(stream);
         s.actualPerformance=AAudioStream_getPerformanceMode(stream);
@@ -69,7 +84,7 @@ void Runner::run() {
         const int firstDevice=AAudioStream_getDeviceId(stream); // transient; never exported
         if (s.actualRate!=48000 || s.actualChannels!=2 || s.actualFormat!=AAUDIO_FORMAT_PCM_I16 ||
             s.actualPreset!=AAUDIO_INPUT_PRESET_VOICE_RECOGNITION ||
-            s.actualMask!=AAUDIO_CHANNEL_STEREO || s.actualSharing!=AAUDIO_SHARING_MODE_SHARED) {
+            (maskKnown && s.actualMask!=AAUDIO_CHANNEL_STEREO) || s.actualSharing!=AAUDIO_SHARING_MODE_SHARED) {
             s.error=AAUDIO_ERROR_INVALID_FORMAT;
         } else if (!revoked()) {
             s.error=AAudioStream_requestStart(stream);

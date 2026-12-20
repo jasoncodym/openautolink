@@ -141,6 +141,9 @@ add_library(oal-parked-capture SHARED
     parked_capture_jni.cpp
     "${CMAKE_CURRENT_SOURCE_DIR}/../../../../tools/native-aaudio-capture/capture.cpp")
 target_link_libraries(oal-parked-capture PRIVATE aaudio log)
+# Fork: minSdk 31. API 32+ AAudio calls are weak and guarded with __builtin_available.
+target_compile_definitions(oal-parked-capture PRIVATE __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__)
+target_compile_options(oal-parked-capture PRIVATE -Werror=unguarded-availability)
 target_link_options(oal-parked-capture PRIVATE -Wl,--no-undefined)
 
 # Strip in release for smaller APK
