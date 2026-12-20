@@ -58,7 +58,7 @@ object VehicleDataProbe {
         "DISTANCE_DISPLAY_UNITS",
     )
 
-    private val MOTION_TYPES = intArrayOf(
+    private val MOTION_TYPES: List<Int> = listOf(
         Sensor.TYPE_GRAVITY,
         Sensor.TYPE_ACCELEROMETER,
         Sensor.TYPE_LINEAR_ACCELERATION,
@@ -292,7 +292,7 @@ object VehicleDataProbe {
                     continue
                 }
                 val areas = runCatching { config.javaClass.getMethod("getAreaIds").invoke(config) as IntArray }
-                    .getOrDefault(intArrayOf(0)).ifEmpty { intArrayOf(0) }
+                    .getOrDefault(intArrayOf(0)).let { if (it.isEmpty()) intArrayOf(0) else it }
                 var anyOk = false
                 val parts = areas.map { area ->
                     runCatching {
